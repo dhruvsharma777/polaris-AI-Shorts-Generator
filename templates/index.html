@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Pollaris - Create Video</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#00aaff",
+                        "primary-glow": "rgba(0, 170, 255, 0.5)",
+                        "background-dark": "#0a0f14",
+                        "content-dark": "#101820",
+                        "subtle-dark": "#1a2a38",
+                        "text-dark": "#e0e0e0",
+                        "muted-dark": "#6c7a89",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.375rem",
+                        "lg": "0.75rem",
+                        "xl": "1rem",
+                        "full": "9999px"
+                    },
+                    boxShadow: {
+                        'glow': '0 0 15px 0px rgba(0, 170, 255, 0.5)',
+                        'glow-sm': '0 0 8px 0px rgba(0, 170, 255, 0.3)',
+                        'soft-lift': '0 10px 20px -5px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+                    },
+                    animation: {
+                        'ripple': 'ripple 0.6s linear',
+                        'spin': 'spin 1s linear infinite',
+                    },
+                    keyframes: {
+                        ripple: {
+                            '0%': { transform: 'scale(0)', opacity: '0.7' },
+                            '100%': { transform: 'scale(4)', opacity: '0' },
+                        },
+                        spin: {
+                            'from': { transform: 'rotate(0deg)' },
+                            'to': { transform: 'rotate(360deg)' },
+                        }
+                    }
+                },
+            },
+        }
+    </script>
+    <style>
+        .flare { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 9999; transition: transform 0.2s ease-out; }
+        .flare-dot { width: 8px; height: 8px; background-color: #00aaff; border-radius: 50%; box-shadow: 0 0 10px #00aaff, 0 0 25px #00aaff, 0 0 40px #00aaff; transition: transform 0.2s ease-in-out; }
+        .particle-trail { position: absolute; background-color: #00aaff; border-radius: 50%; opacity: 0; animation: trail-fade 0.8s forwards; }
+        @keyframes trail-fade { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(0); opacity: 0; } }
+        .ripple { position: absolute; border-radius: 50%; background-color: rgba(0, 170, 255, 0.3); transform: scale(0); animation: ripple 0.6s linear; pointer-events: none; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .bento-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+        .bento-item { background-color: #101820; border-radius: 0.75rem; padding: 1.5rem; border: 1px solid #1a2a38; position: relative; overflow: hidden; transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .bento-item:hover { transform: translateY(-5px); box-shadow: var(--shadow-soft-lift); }
+        .bento-item::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: #00aaff; opacity: 0.05; pointer-events: none; }
+        .col-span-1 { grid-column: span 1 / span 1; }
+        .col-span-2 { grid-column: span 2 / span 2; }
+        .col-span-4 { grid-column: span 4 / span 4; }
+        .row-span-2 { grid-row: span 2 / span 2; }
+        @media (max-width: 768px) { .bento-grid { grid-template-columns: repeat(2, 1fr); } .col-span-md-2 { grid-column: span 2 / span 2; } }
+        .accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out, padding 0.3s ease-out; padding: 0 1.5rem; }
+        .accordion-toggle:checked~.accordion-content { max-height: 500px; padding: 1.5rem; }
+        .accordion-toggle:checked+.accordion-header .accordion-icon { transform: rotate(180deg); }
+        .interactive-element { position: relative; overflow: hidden; transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .interactive-element:hover { transform: translateY(-2px); box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.2); }
+        .tooltip { position: relative; display: inline-block; }
+        .tooltip .tooltiptext { visibility: hidden; width: 140px; background-color: #1a2a38; color: #e0e0e0; text-align: center; border-radius: 0.375rem; padding: 8px; position: absolute; z-index: 1; opacity: 0; transition: opacity 0.3s; pointer-events: none; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); top: 50%; right: 120%; transform: translateY(-50%); font-size: 0.75rem; line-height: 1rem; }
+        .tooltip .tooltiptext::after { content: ""; position: absolute; top: 50%; left: 100%; margin-top: -5px; border-width: 5px; border-style: solid; border-color: transparent transparent transparent #1a2a38; }
+        .tooltip:hover .tooltiptext { visibility: visible; opacity: 1; }
+        .blinking { animation: blink 1.5s linear infinite; }
+        @keyframes blink { 50% { opacity: 0.3; } }
+    </style>
+</head>
+
+<body class="font-display bg-background-dark text-text-dark dark">
+    <div class="flare">
+        <div class="flare-dot"></div>
+    </div>
+    <div class="flex flex-col min-h-screen relative z-10">
+        <header class="flex items-center justify-between px-6 py-4 border-b border-subtle-dark bg-content-dark/80 backdrop-blur-sm sticky top-0 z-50">
+            <a href="/" class="flex items-center gap-3">
+                <div class="p-2 bg-primary rounded-lg text-white shadow-glow-sm">
+                    <span class="material-symbols-outlined">movie</span>
+                </div>
+                <h1 class="text-xl font-bold text-white">Pollaris</h1>
+            </a>
+            <div class="flex items-center gap-4">
+                <button id="new-video-button" class="bg-primary text-white font-bold text-sm px-4 py-2 rounded-lg hover:bg-primary/90 transition-all shadow-glow-sm hover:shadow-glow interactive-element hover:shadow-soft-lift hidden">New Video</button>
+                <div id="user-profile-dropdown-container" class="relative">
+                    <div id="user-profile-trigger"></div>
+                    <div id="user-profile-dropdown" class="hidden transition-opacity duration-300 opacity-0 absolute right-0 mt-2 w-56 bg-content-dark border border-subtle-dark rounded-md shadow-lg z-50"></div>
+                </div>
+            </div>
+        </header>
+        <main class="flex-grow p-4 sm:p-6 lg:p-8">
+            <div class="w-full max-w-7xl mx-auto space-y-8">
+                
+                <div id="main-content-area">
+                    <div id="generation-form-container">
+                        <h2 class="text-3xl font-bold text-center text-white mb-8">Create a video</h2>
+                        <div class="bento-grid">
+                            <div class="bento-item col-span-4 row-span-2">
+                                <label class="sr-only" for="prompt-input">Describe your video</label>
+                                <textarea class="w-full h-full p-4 pr-16 bg-transparent border-0 focus:ring-0 text-text-dark placeholder-muted-dark z-10 relative" id="prompt-input" placeholder="Describe your video..."></textarea>
+                                <input type="file" id="file-input" class="hidden" accept=".pdf,.docx">
+                                <div class="absolute top-4 right-4 flex flex-col gap-2 z-10">
+                                    <div class="tooltip"><button id="mic-button" class="p-2 rounded-full text-muted-dark hover:text-primary hover:bg-primary/10 transition-colors interactive-element"><span class="material-symbols-outlined">mic</span></button><span class="tooltiptext">Record Voice</span></div>
+                                    <div class="tooltip"><button id="upload-button" class="p-2 rounded-full text-muted-dark hover:text-primary hover:bg-primary/10 transition-colors interactive-element"><span class="material-symbols-outlined">add</span></button><span class="tooltiptext">Upload File</span></div>
+                                </div>
+                            </div>
+                            <div class="bento-item col-span-2"><h3 class="text-lg font-semibold mb-3 text-white">Language</h3><div class="flex gap-4"><label class="flex-1 interactive-element rounded-lg hover:shadow-soft-lift"><input checked name="language" type="radio" value="English" class="sr-only peer"><div class="w-full text-center p-3 rounded-lg border-2 border-subtle-dark peer-checked:border-primary peer-checked:bg-primary/20 peer-checked:text-primary font-medium transition-all peer-checked:shadow-glow-sm">English</div></label><label class="flex-1 interactive-element rounded-lg hover:shadow-soft-lift"><input name="language" type="radio" value="Hindi" class="sr-only peer"><div class="w-full text-center p-3 rounded-lg border-2 border-subtle-dark peer-checked:border-primary peer-checked:bg-primary/20 peer-checked:text-primary font-medium transition-all peer-checked:shadow-glow-sm">Hindi</div></label></div></div>
+                            <div class="bento-item col-span-1"><h3 class="text-lg font-semibold mb-3 text-white">AI Voice</h3><select id="voice-select" class="w-full p-3 border-2 border-subtle-dark bg-content-dark rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition text-text-dark interactive-element hover:shadow-soft-lift"><option>Male</option><option>Female</option><option>Kid</option></select></div>
+                            <div class="bento-item col-span-1"><h3 class="text-lg font-semibold mb-3 text-white">Orientation</h3><select id="orientation-select" class="w-full p-3 border-2 border-subtle-dark bg-content-dark rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition text-text-dark interactive-element hover:shadow-soft-lift"><option value="vertical">9x16</option><option value="horizontal">16x9</option></select></div>
+                            <div class="bento-item col-span-2 space-y-4"><div class="flex items-center justify-between"><span class="font-medium text-white">Safe Content</span><label class="relative inline-flex items-center interactive-element rounded-full hover:shadow-soft-lift"><input id="safe-content-checkbox" checked type="checkbox" class="sr-only peer"><div class="w-11 h-6 bg-subtle-dark rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-500 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div></label></div><div class="flex items-center justify-between"><span class="font-medium text-white">Captions</span><label class="relative inline-flex items-center interactive-element rounded-full hover:shadow-soft-lift"><input id="captions-checkbox" checked type="checkbox" class="sr-only peer"><div class="w-11 h-6 bg-subtle-dark rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-500 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div></label></div></div>
+                            <div class="bento-item col-span-2 flex items-center justify-center p-0"><button id="generate-button" class="w-full h-full bg-primary text-white font-bold py-3 px-6 hover:bg-primary/90 transition-all text-lg shadow-glow interactive-element hover:scale-100 hover:shadow-soft-lift">Generate Video</button></div>
+                        </div>
+                    </div>
+
+                    <div id="status-log-container" class="hidden">
+                        <h2 class="text-3xl font-bold text-center text-white mb-8">Working on it...</h2>
+                        <div class="bg-content-dark border border-subtle-dark rounded-xl p-6 min-h-[300px] flex flex-col gap-3 space-y-2 overflow-y-auto"></div>
+                    </div>
+
+                    <div id="result-container" class="hidden"></div>
+                </div>
+
+                <div class="bg-content-dark border border-subtle-dark rounded-lg transition-transform transition-shadow duration-300 hover:-translate-y-1 hover:shadow-soft-lift">
+                    <input class="sr-only peer accordion-toggle" id="accordion-1" name="accordion" type="checkbox" />
+                    <label class="flex items-center justify-between p-4 accordion-header interactive-element" for="accordion-1">
+                        <h3 class="text-xl font-bold text-white">How does it work?</h3>
+                        <span class="material-symbols-outlined accordion-icon transition-transform duration-300">expand_more</span>
+                    </label>
+                    <div class="accordion-content">
+                        <div class="space-y-4 text-muted-dark"><p>Our AI-powered video generation tool simplifies the creation of stunning videos. Just follow these simple steps:</p><ol class="list-decimal list-inside space-y-2"><li><strong>Describe your video:</strong> Use the main text area to describe the video you want to create. Be as descriptive as possible. You can also use the microphone to dictate your description or upload a script file.</li><li><strong>Choose your language:</strong> Select between English and Hindi for the video's audio and captions.</li><li><strong>Select an AI Voice:</strong> Pick a voice that best fits your video's tone - Male, Female, or Kid.</li><li><strong>Set the Orientation:</strong> Choose between a vertical 9x16 format, perfect for social media stories, or a standard 16x9 widescreen format.</li><li><strong>Toggle settings:</strong> Enable "Safe Content" to ensure your video is appropriate for all audiences, and turn on "Captions" for better accessibility.</li><li><strong>Generate:</strong> Click the "Generate Video" button and let our AI do the magic. Your video will be ready in minutes!</li></ol></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="fixed bottom-5 right-5 flex items-center w-full max-w-xs p-4 space-x-4 text-text-dark bg-content-dark border border-primary-glow divide-x divide-subtle-dark rounded-lg shadow-glow transition-opacity duration-300 opacity-0 pointer-events-none" id="toast" role="alert">
+        <div id="toast-icon-container" class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-primary bg-primary/10 rounded-lg"></div>
+        <div id="toast-message" class="ml-3 text-sm font-normal"></div>
+    </div>
+    
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    const generateButton = document.getElementById('generate-button');
+    const promptInput = document.getElementById('prompt-input');
+    const voiceSelect = document.getElementById('voice-select');
+    const orientationSelect = document.getElementById('orientation-select');
+    const safeContentCheckbox = document.getElementById('safe-content-checkbox');
+    const captionsCheckbox = document.getElementById('captions-checkbox');
+    const uploadButton = document.getElementById('upload-button');
+    const fileInput = document.getElementById('file-input');
+    const micButton = document.getElementById('mic-button');
+    const formContainer = document.getElementById('generation-form-container');
+    const statusLogContainer = document.getElementById('status-log-container');
+    const resultContainer = document.getElementById('result-container');
+    const newUserVideoButton = document.getElementById('new-video-button');
+    const userProfileTrigger = document.getElementById('user-profile-trigger');
+    const userProfileDropdown = document.getElementById('user-profile-dropdown');
+
+    let statusInterval;
+    let mediaRecorder;
+    let audioChunks = [];
+    let isRecording = false;
+    let lastStatusMessage = '';
+
+    function showToast(message, isError = false) {
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toast-message');
+        const toastIconContainer = document.getElementById('toast-icon-container');
+        toastMessage.textContent = message;
+        if (isError) {
+            toastIconContainer.innerHTML = `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>`;
+            toastIconContainer.className = 'inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-red-500 bg-red-100 rounded-lg';
+        } else {
+            toastIconContainer.innerHTML = `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5Zm3.707 8.207-4 4a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L9 10.586l3.293-3.293a1 1 0 0 1 1.414 1.414Z"></path></svg>`;
+            toastIconContainer.className = 'inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-primary bg-primary/10 rounded-lg';
+        }
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        setTimeout(() => {
+            toast.classList.remove('opacity-100');
+            toast.classList.add('opacity-0');
+        }, 4000);
+    }
+
+    function showLoadingState() {
+        formContainer.style.display = 'none';
+        resultContainer.style.display = 'none';
+        statusLogContainer.style.display = 'block';
+        statusLogContainer.querySelector('div').innerHTML = '';
+        addStatusLogItem('Queued for processing...');
+        // FIX: Show the 'New Video' button
+        newUserVideoButton.classList.remove('hidden');
+    }
+
+    function showResultState() {
+        formContainer.style.display = 'none';
+        statusLogContainer.style.display = 'none';
+        resultContainer.style.display = 'block';
+    }
+    
+    function showFormState() {
+        const video = document.getElementById('result-video');
+        if (video) {
+            video.pause();
+            video.src = '';
+            video.load();
+            if (video.parentElement) video.parentElement.removeChild(video);
+        }
+        resultContainer.innerHTML = '';
+        resultContainer.style.display = 'none';
+        statusLogContainer.style.display = 'none';
+        formContainer.style.display = 'block';
+        // FIX: Hide the 'New Video' button
+        newUserVideoButton.classList.add('hidden');
+    }
+
+    function addStatusLogItem(message) {
+        const logContainer = statusLogContainer.querySelector('div');
+        const newItem = document.createElement('div');
+        newItem.className = 'flex items-center gap-3 text-text-dark';
+        newItem.innerHTML = `
+            <span class="material-symbols-outlined text-primary animate-spin">autorenew</span>
+            <span>${message}</span>
+        `;
+        const lastItem = logContainer.lastElementChild;
+        if(lastItem && lastItem.querySelector('.animate-spin')){
+             lastItem.innerHTML = `<span class="material-symbols-outlined text-green-500">check_circle</span><span>${lastStatusMessage}</span>`;
+        }
+        logContainer.appendChild(newItem);
+        logContainer.scrollTop = logContainer.scrollHeight;
+        lastStatusMessage = message;
+    }
+
+    function startStatusPolling(taskId, taskType = 'generate') {
+        statusInterval = setInterval(async () => {
+            try {
+                const response = await fetch(`/task_status/${taskId}`);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                
+                const data = await response.json();
+                if (data.status && data.status !== lastStatusMessage) addStatusLogItem(data.status);
+
+                if (data.state === "SUCCESS") {
+                    clearInterval(statusInterval);
+                    const logContainer = statusLogContainer.querySelector('div');
+                    const lastItem = logContainer.lastElementChild;
+                    if(lastItem) lastItem.innerHTML = `<span class="material-symbols-outlined text-green-500">check_circle</span><span>${data.status}</span>`;
+                    
+                    if (taskType === 'publish') {
+                        setTimeout(() => showPublishSuccessState(data.video_id), 1000);
+                    } else {
+                        setTimeout(() => displayVideoResult(taskId), 1000);
+                    }
+
+                } else if (data.state === "FAILURE" || data.state === "NOT_FOUND") {
+                    clearInterval(statusInterval);
+                    showToast(data.status || 'An unknown error occurred.', true);
+                    showFormState();
+                }
+            } catch (error) {
+                clearInterval(statusInterval);
+                showToast('Failed to get task status. Check console.', true);
+                showFormState();
+            }
+        }, 2000);
+    }
+
+    function showPublishSuccessState(videoId) {
+        showResultState();
+        const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+        resultContainer.innerHTML = `
+            <div class="bg-content-dark border border-subtle-dark rounded-xl p-8 text-center flex flex-col items-center gap-6 max-w-2xl mx-auto">
+                <span class="material-symbols-outlined text-6xl text-green-500">task_alt</span>
+                <h2 class="text-3xl font-bold text-white">Video Published!</h2>
+                <p class="text-muted-dark">Your video has been successfully uploaded to YouTube.</p>
+                <div class="flex flex-col sm:flex-row gap-4 mt-4">
+                    <a href="${videoUrl}" target="_blank" class="bg-red-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-red-700 transition-all flex items-center justify-center gap-2 interactive-element">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"></path></svg>
+                        View on YouTube
+                    </a>
+                    <button id="create-another-btn" class="bg-primary text-white font-bold py-2 px-6 rounded-lg hover:bg-primary/90 transition-all interactive-element">Create Another Video</button>
+                </div>
+            </div>`;
+        document.getElementById('create-another-btn').addEventListener('click', showFormState);
+    }
+
+    async function displayVideoResult(taskId) {
+        showResultState();
+        resultContainer.innerHTML = `
+            <h2 class="text-3xl font-bold text-center text-white mb-4">Your video is ready!</h2>
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-6">
+                <div id="video-player-container" class="md:col-span-3 bg-black rounded-xl flex items-center justify-center shadow-soft-lift max-h-[75vh]"></div>
+                <div id="metadata-container" class="md:col-span-2"></div>
+            </div>`;
+        
+        document.getElementById('video-player-container').innerHTML = `<video id="result-video" controls src="/video/${taskId}" class="w-full h-full rounded-lg object-contain"></video>`;
+        const metadataContainer = document.getElementById('metadata-container');
+        metadataContainer.innerHTML = `
+            <div class="bg-content-dark border border-subtle-dark rounded-lg p-6 space-y-4 h-full flex flex-col">
+                <h3 class="text-xl font-bold">Publish to YouTube</h3>
+                <div id="metadata-loader" class="text-center p-4 flex-grow flex items-center justify-center">Loading title & description...</div>
+                <div id="metadata-form" class="hidden space-y-3 flex-grow flex flex-col">
+                    <div class="flex-grow space-y-3">
+                        <div><label for="video-title" class="block text-sm font-medium text-muted-dark">Title</label><input type="text" id="video-title" class="mt-1 block w-full bg-subtle-dark border-subtle-dark rounded-md shadow-sm focus:ring-primary focus:border-primary"></div>
+                        <div><label for="video-description" class="block text-sm font-medium text-muted-dark">Description</label><textarea id="video-description" rows="5" class="mt-1 block w-full bg-subtle-dark border-subtle-dark rounded-md shadow-sm focus:ring-primary focus:border-primary"></textarea></div>
+                        <div><label for="publish-time" class="block text-sm font-medium text-muted-dark">Schedule (Optional)</label><input type="datetime-local" id="publish-time" class="mt-1 block w-full bg-subtle-dark border-subtle-dark rounded-md shadow-sm focus:ring-primary focus:border-primary"></div>
+                    </div>
+                     <button id="publish-button" class="w-full bg-primary text-white font-bold py-3 px-4 rounded-lg hover:bg-primary/90 transition-all shadow-glow interactive-element">Publish Now</button>
+                </div>
+            </div>`;
+
+        try {
+            const metaResponse = await fetch('/generate_metadata', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task_id: taskId }) });
+            const metaData = await metaResponse.json();
+            if (metaData.error) throw new Error(metaData.error);
+            
+            document.getElementById('video-title').value = metaData.title;
+            document.getElementById('video-description').value = metaData.description;
+            document.getElementById('metadata-loader').classList.add('hidden');
+            document.getElementById('metadata-form').classList.remove('hidden');
+            document.getElementById('publish-button').addEventListener('click', () => handlePublish(taskId));
+
+            // --- FIX STARTS HERE: Set minimum schedule time ---
+            const publishTimeInput = document.getElementById('publish-time');
+            const now = new Date();
+            // Adjust for local timezone offset before converting to ISO string
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            // Format to 'YYYY-MM-DDTHH:MM' which is the format required by datetime-local input
+            const yyyyMMddTHHmm = now.toISOString().slice(0, 16);
+            publishTimeInput.min = yyyyMMddTHHmm;
+            // --- FIX ENDS HERE ---
+
+        } catch (error) {
+            showToast(`Could not generate metadata: ${error.message}`, true);
+            document.getElementById('metadata-loader').textContent = "Could not load metadata.";
+        }
+    }
+    
+    async function handleGeneration() {
+        if (!promptInput.value.trim()) { showToast('Please enter a video description.', true); return; }
+        const language = document.querySelector('input[name="language"]:checked').value;
+        const voice = voiceSelect.value;
+        let selectedVoice = (voice === 'Kid') ? 'Kid' : `${language} ${voice}`;
+        const payload = { prompt: promptInput.value, voice: selectedVoice, orientation: orientationSelect.value, captions: captionsCheckbox.checked, safe_content: safeContentCheckbox.checked };
+        try {
+            const response = await fetch('/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const data = await response.json();
+            if (data.error) throw new Error(data.error);
+            showLoadingState();
+            startStatusPolling(data.task_id, 'generate');
+        } catch (error) { showToast(`Error: ${error.message}`, true); }
+    }
+    
+    async function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const formData = new FormData();
+        formData.append('file', file);
+        const language = document.querySelector('input[name="language"]:checked').value;
+        const voice = voiceSelect.value;
+        let selectedVoice = (voice === 'Kid') ? 'Kid' : `${language} ${voice}`;
+        formData.append('voice', selectedVoice);
+        formData.append('orientation', orientationSelect.value);
+        formData.append('captions', captionsCheckbox.checked);
+        try {
+            const response = await fetch('/generate_from_upload', { method: 'POST', body: formData });
+            const data = await response.json();
+            if (data.error) throw new Error(data.error);
+            showLoadingState();
+            startStatusPolling(data.task_id, 'generate');
+        } catch (error) { showToast(`Upload Error: ${error.message}`, true); }
+        fileInput.value = '';
+    }
+    
+    async function handlePublish(taskId) {
+        const title = document.getElementById('video-title').value;
+        const description = document.getElementById('video-description').value;
+        const publishTimeInput = document.getElementById('publish-time').value;
+        const publish_at = publishTimeInput ? new Date(publishTimeInput).toISOString() : null;
+        const payload = { task_id: taskId, title, description, publish_at };
+        const publishButton = document.getElementById('publish-button');
+        publishButton.disabled = true;
+        publishButton.textContent = 'Publishing...';
+        try {
+            const response = await fetch('/publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const data = await response.json();
+            if (data.error) throw new Error(data.error);
+            showLoadingState();
+            startStatusPolling(data.task_id, 'publish');
+        } catch (error) {
+            showToast(`Publish Error: ${error.message}`, true);
+            publishButton.disabled = false;
+            publishButton.textContent = 'Publish Now';
+        }
+    }
+
+    async function toggleRecording() {
+        const micIcon = micButton.querySelector('span');
+        if (isRecording) {
+            mediaRecorder.stop();
+            isRecording = false;
+            micIcon.classList.remove('blinking', 'text-primary');
+            micIcon.textContent = 'mic';
+        } else {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                mediaRecorder.ondataavailable = event => audioChunks.push(event.data);
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    const formData = new FormData();
+                    formData.append('audio_data', audioBlob, 'recording.webm');
+                    const language = document.querySelector('input[name="language"]:checked').value;
+                    const voice = voiceSelect.value;
+                    let selectedVoice = (voice === 'Kid') ? 'Kid' : `${language} ${voice}`;
+                    formData.append('voice', selectedVoice);
+                    try {
+                        showToast('Transcribing audio...');
+                        const response = await fetch('/transcribe_audio', { method: 'POST', body: formData });
+                        const data = await response.json();
+                        if (data.error) throw new Error(data.error);
+                        promptInput.value = data.text;
+                        showToast('Transcription successful!');
+                    } catch (error) { showToast(`Transcription failed: ${error.message}`, true); }
+                };
+                mediaRecorder.start();
+                isRecording = true;
+                micIcon.classList.add('blinking', 'text-primary');
+                micIcon.textContent = 'stop_circle';
+                showToast('Recording... Click the icon to stop.');
+            } catch (error) { showToast('Could not access microphone.', true); }
+        }
+    }
+
+    async function getUserInfo() {
+        try {
+            const response = await fetch('/get_user_info');
+            if (!response.ok) {
+                 userProfileTrigger.innerHTML = `<button id="login-button" class="bg-blue-600 text-white font-bold text-sm px-4 py-2 rounded-lg hover:bg-blue-700 transition-all">Login with YouTube</button>`;
+                 document.getElementById('login-button').addEventListener('click', triggerAuth);
+                 return;
+            }
+            const userInfo = await response.json();
+            userProfileTrigger.innerHTML = `<img src="${userInfo.picture}" alt="User Profile" class="w-10 h-10 rounded-full border-2 border-primary shadow-glow-sm cursor-pointer">`;
+            userProfileDropdown.innerHTML = `
+                <div class="px-4 py-3 border-b border-subtle-dark"><p class="text-sm text-white font-semibold">${userInfo.name}</p></div>
+                <div class="p-1"><button id="logout-button" class="w-full text-left px-4 py-2 text-sm text-text-dark hover:bg-primary/20 hover:text-primary rounded-md">Log Out</button></div>`;
+            userProfileTrigger.addEventListener('click', (e) => { e.stopPropagation(); userProfileDropdown.classList.toggle('hidden'); userProfileDropdown.classList.toggle('opacity-0'); });
+            document.getElementById('logout-button').addEventListener('click', unlinkAccount);
+        } catch (error) { console.error('Error fetching user info:', error); }
+    }
+
+    async function triggerAuth() {
+        try {
+            const response = await fetch('/trigger_auth', { method: 'POST' });
+            const data = await response.json();
+            if (data.error) throw new Error(data.error);
+            showToast('Authentication successful!');
+            getUserInfo();
+        } catch (error) { showToast(`Authentication failed: ${error.message}`, true); }
+    }
+
+    async function unlinkAccount() {
+        try {
+            const response = await fetch('/delete_token', { method: 'POST' });
+            const data = await response.json();
+            if (data.error) throw new Error(data.error);
+            showToast(data.message);
+            userProfileDropdown.classList.add('hidden', 'opacity-0');
+            getUserInfo();
+        } catch (error) { showToast(`Could not unlink: ${error.message}`, true); }
+    }
+    
+    window.addEventListener('click', () => { if (!userProfileDropdown.classList.contains('hidden')) { userProfileDropdown.classList.add('hidden', 'opacity-0'); } });
+    generateButton.addEventListener('click', handleGeneration);
+    uploadButton.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', handleFileUpload);
+    micButton.addEventListener('click', toggleRecording);
+    newUserVideoButton.addEventListener('click', showFormState);
+    getUserInfo();
+
+    const flare = document.querySelector('.flare');
+    const trailColors = ['#00aaff', '#9f5fde', '#00ffff'];
+    let lastTrailTime = 0;
+    const trailInterval = 30; 
+    window.addEventListener('mousemove', e => {
+        flare.style.left = e.clientX + 'px';
+        flare.style.top = e.clientY + 'px';
+        const now = Date.now();
+        if (now - lastTrailTime > trailInterval) { lastTrailTime = now; createParticleTrail(e.clientX, e.clientY); }
+    });
+
+    function createParticleTrail(x, y) {
+        const trail = document.createElement('div');
+        trail.className = 'particle-trail';
+        trail.style.left = x + 'px';
+        trail.style.top = y + 'px';
+        const size = Math.random() * 5 + 2; 
+        trail.style.width = size + 'px';
+        trail.style.height = size + 'px';
+        const color = trailColors[Math.floor(Math.random() * trailColors.length)];
+        trail.style.backgroundColor = color;
+        trail.style.boxShadow = `0 0 8px ${color}, 0 0 16px ${color}`;
+        document.body.appendChild(trail);
+        setTimeout(() => { if (trail.parentElement) { document.body.removeChild(trail); } }, 800);
+    }
+
+    function createRippleEffect(event) {
+        const el = event.currentTarget;
+        const circle = document.createElement("span");
+        const diameter = Math.max(el.clientWidth, el.clientHeight);
+        const radius = diameter / 2;
+        circle.style.width = circle.style.height = `${diameter}px`;
+        const rect = el.getBoundingClientRect();
+        circle.style.left = `${event.clientX - rect.left - radius}px`;
+        circle.style.top = `${event.clientY - rect.top - radius}px`;
+        circle.classList.add("ripple");
+        const existingRipple = el.querySelector(".ripple");
+        if (existingRipple) { existingRipple.remove(); }
+        el.appendChild(circle);
+    }
+    document.querySelectorAll('.interactive-element').forEach(el => { el.addEventListener("click", createRippleEffect); });
+});
+</script>
+</body>
+</html>
